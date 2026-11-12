@@ -11,11 +11,13 @@ import com.milktea.promotion.repository.KhuyenMaiHoaDonRepository;
 import com.milktea.promotion.repository.KhuyenMaiSanPhamRepository;
 import com.milktea.promotion.repository.KhuyenMaiVoucherRepository;
 import com.milktea.promotion.service.ChuongTrinhKhuyenMaiService;
+import java.time.Instant;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,12 +44,17 @@ public class ChuongTrinhKhuyenMaiServiceImpl implements ChuongTrinhKhuyenMaiServ
         this.kmVoucherRepository = kmVoucherRepository;
     }
 
+    @Scheduled(fixedRate = 60000)
+    public void autoDeactivateExpiredPromotions() {
+        repository.deactivateExpiredPromotions(Instant.now());
+    }
+
     @Override
-    @Transactional(readOnly = true)
     public PageResponse<ChuongTrinhKhuyenMaiResponse> getAll(int page, int size) {
         if (page < 0 || size <= 0) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "Tham số phân trang không hợp lệ (page >= 0, size > 0)");
         }
+        repository.deactivateExpiredPromotions(Instant.now());
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<ChuongTrinhKhuyenMaiResponse> responsePage = repository.findByDeletedAtIsNull(pageable)
                 .map(mapper::toResponse);
@@ -55,8 +62,8 @@ public class ChuongTrinhKhuyenMaiServiceImpl implements ChuongTrinhKhuyenMaiServ
     }
 
     @Override
-    @Transactional(readOnly = true)
     public ChuongTrinhKhuyenMaiResponse getById(Long id) {
+        repository.deactivateExpiredPromotions(Instant.now());
         ChuongTrinhKhuyenMai entity = repository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Không tìm thấy chương trình khuyến mãi với ID: " + id));
         return mapper.toResponse(entity);
@@ -66,6 +73,9 @@ public class ChuongTrinhKhuyenMaiServiceImpl implements ChuongTrinhKhuyenMaiServ
     public ChuongTrinhKhuyenMaiResponse create(ChuongTrinhKhuyenMaiRequest r) {
         validateRequest(r);
         ChuongTrinhKhuyenMai entity = mapper.toEntity(r);
+        if (entity.getNgayKetThuc() != null && entity.getNgayKetThuc().isBefore(Instant.now())) {
+            entity.setDangHoatDong(false);
+        }
         ChuongTrinhKhuyenMai saved = repository.save(entity);
         return mapper.toResponse(saved);
     }
@@ -77,6 +87,9 @@ public class ChuongTrinhKhuyenMaiServiceImpl implements ChuongTrinhKhuyenMaiServ
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Không tìm thấy chương trình khuyến mãi với ID: " + id));
 
         mapper.updateEntity(entity, r);
+        if (entity.getNgayKetThuc() != null && entity.getNgayKetThuc().isBefore(Instant.now())) {
+            entity.setDangHoatDong(false);
+        }
         ChuongTrinhKhuyenMai saved = repository.save(entity);
         return mapper.toResponse(saved);
     }

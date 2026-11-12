@@ -8,6 +8,7 @@ import com.milktea.common.exception.BusinessException;
 import com.milktea.promotion.dto.ChuongTrinhKhuyenMaiRequest;
 import com.milktea.promotion.dto.ChuongTrinhKhuyenMaiResponse;
 import com.milktea.promotion.entity.ChuongTrinhKhuyenMai;
+import com.milktea.promotion.enums.TrangThaiKhuyenMai;
 import com.milktea.promotion.mapper.ChuongTrinhKhuyenMaiMapper;
 import com.milktea.promotion.repository.ChuongTrinhKhuyenMaiRepository;
 import com.milktea.promotion.repository.KhuyenMaiHoaDonRepository;
@@ -70,7 +71,7 @@ class ChuongTrinhKhuyenMaiServiceImplTest {
         when(repository.save(sampleProgram)).thenReturn(sampleProgram);
         when(mapper.toResponse(sampleProgram)).thenReturn(
                 new ChuongTrinhKhuyenMaiResponse(1L, "Đại tiệc trà sữa", "Mô tả",
-                        sampleProgram.getNgayBatDau(), sampleProgram.getNgayKetThuc(), true)
+                        sampleProgram.getNgayBatDau(), sampleProgram.getNgayKetThuc(), true, TrangThaiKhuyenMai.DANG_DIEN_RA)
         );
 
         ChuongTrinhKhuyenMaiResponse response = programService.create(request);

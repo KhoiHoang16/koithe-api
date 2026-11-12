@@ -114,4 +114,19 @@ class KhuyenMaiHoaDonServiceImplTest {
         assertNotNull(sampleKM.getDeletedAt());
         verify(repository, times(1)).save(sampleKM);
     }
+
+    @Test
+    @DisplayName("Lấy danh sách khuyến mãi hóa đơn đang hiệu lực")
+    void testGetActivePromotions_ReturnsOnlyCurrentlyActive() {
+        program.setDangHoatDong(true);
+        program.setNgayBatDau(java.time.Instant.now().minus(java.time.Duration.ofDays(1)));
+        program.setNgayKetThuc(java.time.Instant.now().plus(java.time.Duration.ofDays(1)));
+        sampleKM.setChuongTrinh(program);
+
+        when(repository.findAllActiveWithProgram()).thenReturn(java.util.List.of(sampleKM));
+
+        var active = service.getActivePromotions();
+        assertEquals(1, active.size());
+        assertEquals("KM Cuối Tuần", active.get(0).tenChuongTrinh());
+    }
 }

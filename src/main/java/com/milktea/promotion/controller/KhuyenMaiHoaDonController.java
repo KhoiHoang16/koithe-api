@@ -2,6 +2,7 @@ package com.milktea.promotion.controller;
 
 import com.milktea.common.response.ApiResponse;
 import com.milktea.common.response.PageResponse;
+import com.milktea.promotion.dto.ActiveInvoicePromotionResponse;
 import com.milktea.promotion.dto.KhuyenMaiHoaDonRequest;
 import com.milktea.promotion.dto.KhuyenMaiHoaDonResponse;
 import com.milktea.promotion.service.KhuyenMaiHoaDonService;
@@ -9,6 +10,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -22,6 +24,12 @@ public class KhuyenMaiHoaDonController {
 
     public KhuyenMaiHoaDonController(KhuyenMaiHoaDonService service) {
         this.service = service;
+    }
+
+    @GetMapping("/active")
+    @Operation(summary = "Lấy danh sách khuyến mãi hóa đơn đang hiệu lực")
+    public ApiResponse<List<ActiveInvoicePromotionResponse>> getActive() {
+        return ApiResponse.success(service.getActivePromotions());
     }
 
     @GetMapping

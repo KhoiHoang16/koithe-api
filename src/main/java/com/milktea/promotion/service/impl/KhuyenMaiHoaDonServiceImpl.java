@@ -2,6 +2,7 @@ package com.milktea.promotion.service.impl;
 
 import com.milktea.common.exception.BusinessException;
 import com.milktea.common.response.PageResponse;
+import com.milktea.promotion.dto.ActiveInvoicePromotionResponse;
 import com.milktea.promotion.dto.KhuyenMaiHoaDonRequest;
 import com.milktea.promotion.dto.KhuyenMaiHoaDonResponse;
 import com.milktea.promotion.entity.ChuongTrinhKhuyenMai;
@@ -12,6 +13,8 @@ import com.milktea.promotion.repository.ChuongTrinhKhuyenMaiRepository;
 import com.milktea.promotion.repository.KhuyenMaiHoaDonRepository;
 import com.milktea.promotion.service.KhuyenMaiHoaDonService;
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -55,6 +58,34 @@ public class KhuyenMaiHoaDonServiceImpl implements KhuyenMaiHoaDonService {
         KhuyenMaiHoaDon entity = repository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Không tìm thấy khuyến mãi hóa đơn với ID: " + id));
         return mapper.toResponse(entity);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ActiveInvoicePromotionResponse> getActivePromotions() {
+        Instant now = Instant.now();
+        return repository.findAllActiveWithProgram().stream()
+                .filter(km -> {
+                    ChuongTrinhKhuyenMai ct = km.getChuongTrinh();
+                    return ct != null
+                            && Boolean.TRUE.equals(ct.getDangHoatDong())
+                            && ct.getDeletedAt() == null
+                            && !now.isBefore(ct.getNgayBatDau())
+                            && !now.isAfter(ct.getNgayKetThuc());
+                })
+                .map(km -> new ActiveInvoicePromotionResponse(
+                        km.getId(),
+                        km.getChuongTrinh().getId(),
+                        km.getChuongTrinh().getTenChuongTrinh(),
+                        km.getChuongTrinh().getMoTa(),
+                        km.getChuongTrinh().getNgayBatDau(),
+                        km.getChuongTrinh().getNgayKetThuc(),
+                        km.getDonHangToiThieu(),
+                        km.getLoaiGiamGia(),
+                        km.getGiaTriGiam(),
+                        km.getMucGiamToiDa()
+                ))
+                .toList();
     }
 
     @Override
