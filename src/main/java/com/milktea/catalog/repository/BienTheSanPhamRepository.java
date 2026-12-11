@@ -10,6 +10,8 @@ import org.springframework.data.repository.query.Param;
 public interface BienTheSanPhamRepository extends JpaRepository<BienTheSanPham, Long> {
     java.util.Optional<BienTheSanPham> findByIdAndDeletedAtIsNull(Long id);
 
+    List<BienTheSanPham> findAllByDeletedAtIsNull();
+
     List<BienTheSanPham> findAllBySanPhamIdAndDeletedAtIsNullOrderById(Long productId);
 
     @Query("select v.sanPham.id as productId, min(v.giaBan) as minPrice " +
