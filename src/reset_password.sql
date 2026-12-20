@@ -17,13 +17,13 @@ FROM nguoi_dung
 WHERE deleted_at IS NULL;
 
 UPDATE nguoi_dung
-SET mat_khau_ma_hoa = crypt('123456', gen_salt('bf', 10)),
+SET mat_khau_ma_hoa = crypt('12345678', gen_salt('bf', 10)),
     updated_at = CURRENT_TIMESTAMP
 WHERE deleted_at IS NULL;
 
 SELECT count(*) AS so_tai_khoan_co_mat_khau_moi
 FROM nguoi_dung
 WHERE deleted_at IS NULL
-  AND mat_khau_ma_hoa = crypt('123456', mat_khau_ma_hoa);
+  AND mat_khau_ma_hoa = crypt('12345678', mat_khau_ma_hoa);
 
 COMMIT;

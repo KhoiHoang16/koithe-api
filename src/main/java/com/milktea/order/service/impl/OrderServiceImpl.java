@@ -122,10 +122,11 @@ public class OrderServiceImpl implements OrderService {
                 .orElseThrow(() -> error(HttpStatus.BAD_REQUEST,
                         "Hiện chưa có ca làm việc nào đang mở. Vui lòng mở ca làm việc trước khi tạo đơn hàng!"));
         NguoiDung activeCashier = activeShift.getThuNgan();
-        DonHang order = orders.save(newOrder(request.channel(), request.serviceType(), customer, activeCashier, activeShift,
-                request.tableId() == null ? null : table(request.tableId()), request.tenNguoiNhan(),
-                request.soDienThoaiNguoiNhan(), request.diaChiGiaoHang(),
-                principal == null ? request.cartToken() : null));
+        DonHang order = orders
+                .save(newOrder(request.channel(), request.serviceType(), customer, activeCashier, activeShift,
+                        request.tableId() == null ? null : table(request.tableId()), request.tenNguoiNhan(),
+                        request.soDienThoaiNguoiNhan(), request.diaChiGiaoHang(),
+                        principal == null ? request.cartToken() : null));
         BigDecimal total = BigDecimal.ZERO;
         for (ChiTietGioHang entry : entries) {
             List<ToppingGioHang> chosen = cartToppings.findAllByChiTietGioHangIdAndDeletedAtIsNull(entry.getId());
@@ -365,9 +366,11 @@ public class OrderServiceImpl implements OrderService {
         return maxDiscount;
     }
 
-    private BigDecimal calculateVoucherDiscount(KhuyenMaiVoucher voucher, BigDecimal orderTotal, BigDecimal baseAmount) {
+    private BigDecimal calculateVoucherDiscount(KhuyenMaiVoucher voucher, BigDecimal orderTotal,
+            BigDecimal baseAmount) {
         ChuongTrinhKhuyenMai chuongTrinh = voucher.getChuongTrinh();
-        if (chuongTrinh == null || Boolean.FALSE.equals(chuongTrinh.getDangHoatDong()) || chuongTrinh.getDeletedAt() != null) {
+        if (chuongTrinh == null || Boolean.FALSE.equals(chuongTrinh.getDangHoatDong())
+                || chuongTrinh.getDeletedAt() != null) {
             throw error(HttpStatus.BAD_REQUEST, "Chương trình khuyến mãi của voucher đang không hoạt động");
         }
         Instant now = Instant.now();
@@ -380,7 +383,8 @@ public class OrderServiceImpl implements OrderService {
         if (voucher.getGioiHanSuDung() != null && voucher.getSoLuotDaDung() >= voucher.getGioiHanSuDung()) {
             throw error(HttpStatus.BAD_REQUEST, "Voucher đã hết lượt sử dụng");
         }
-        BigDecimal donHangToiThieu = voucher.getDonHangToiThieu() != null ? voucher.getDonHangToiThieu() : BigDecimal.ZERO;
+        BigDecimal donHangToiThieu = voucher.getDonHangToiThieu() != null ? voucher.getDonHangToiThieu()
+                : BigDecimal.ZERO;
         if (orderTotal.compareTo(donHangToiThieu) < 0) {
             throw error(HttpStatus.BAD_REQUEST,
                     String.format("Đơn hàng chưa đạt giá trị tối thiểu (%,.0f đ)", donHangToiThieu));
